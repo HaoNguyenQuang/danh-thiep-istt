@@ -48,10 +48,13 @@
                     var fn = "", title = "", tel = "", email = "", org = "";
                     
                     // Phát hiện định dạng mới nén dữ liệu (chứa dấu =)
-                    var isCompressed = hash.includes('n=') || hash.includes('p=') || hash.includes('t=');
+                    var isCompressed = hash.includes('n=') || hash.includes('m=') || hash.includes('l=') || hash.includes('t=') || hash.includes('e=') || hash.includes('o=');
                     
                     if (isCompressed) {
                         var params = hash.split('&');
+                        var compData = {};
+                        var extraHtml = '';
+                        
                         params.forEach(function(param) {
                             var kv = param.split('=');
                             if(kv.length < 2) return;
@@ -60,18 +63,37 @@
                             
                             if (key === 'n') fn = val;
                             else if (key === 't') title = val;
-                            else if (key === 'o') { org = val; html += '<div class="info-row"><div class="icon">🏢</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Công ty</strong><br>' + val + '</div></div>'; }
-                            else if (key === 'p') { tel = val; html += '<div class="info-row"><div class="icon">📞</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Điện thoại</strong><br><a href="tel:'+val+'" style="color:inherit;text-decoration:none">' + val + '</a></div></div>'; }
-                            else if (key === 'e') { email = val; html += '<div class="info-row"><div class="icon">✉️</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Email</strong><br>' + val + '</div></div>'; }
+                            else if (key === 'o') compData.org = val;
+                            else if (key === 'a') compData.adr = val;
+                            else if (key === 'm') compData.mob = val;
+                            else if (key === 'l') compData.tel = val;
+                            else if (key === 'f') compData.fax = val;
+                            else if (key === 'e') compData.email = val;
+                            else if (key === 'w') compData.web = val;
                             else if (key === 'x') {
                                 var parts = val.split(':');
                                 if (parts.length > 1) {
-                                    html += '<div class="info-row"><div class="icon">📌</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + parts.slice(1).join(':').trim() + '</div></div>';
+                                    extraHtml += '<div class="info-row"><div class="icon">📌</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + parts.slice(1).join(':').trim() + '</div></div>';
                                 } else {
-                                    html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + val + '</div></div>';
+                                    extraHtml += '<div class="info-row"><div class="icon">📝</div><div class="text">' + val + '</div></div>';
                                 }
                             }
                         });
+                        
+                        if (compData.org) html += '<div class="info-row"><div class="icon">🏢</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Công ty</strong><br>' + compData.org + '</div></div>';
+                        if (compData.adr) html += '<div class="info-row"><div class="icon">📍</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Địa chỉ</strong><br>' + compData.adr + '</div></div>';
+                        if (compData.mob) html += '<div class="info-row"><div class="icon">📱</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Di động</strong><br><a href="tel:'+compData.mob+'" style="color:inherit;text-decoration:none">' + compData.mob + '</a></div></div>';
+                        if (compData.tel) html += '<div class="info-row"><div class="icon">☎️</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Điện thoại</strong><br><a href="tel:'+compData.tel+'" style="color:inherit;text-decoration:none">' + compData.tel + '</a></div></div>';
+                        if (compData.fax) html += '<div class="info-row"><div class="icon">📠</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Fax</strong><br>' + compData.fax + '</div></div>';
+                        if (compData.email) html += '<div class="info-row"><div class="icon">✉️</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Email</strong><br><a href="mailto:'+compData.email+'" style="color:inherit;text-decoration:none">' + compData.email + '</a></div></div>';
+                        if (compData.web) html += '<div class="info-row"><div class="icon">🌐</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Website</strong><br><a href="'+(compData.web.startsWith('http') ? compData.web : 'https://'+compData.web)+'" target="_blank" style="color:inherit;text-decoration:none">' + compData.web + '</a></div></div>';
+                        
+                        html += extraHtml;
+                        
+                        // Set standard variables for vCard download
+                        org = compData.org || "";
+                        tel = compData.mob || compData.tel || ""; // Prefer mobile for vcard
+                        email = compData.email || "";
                     } else {
                         // Tương thích ngược: Đọc định dạng mã QR cũ (Văn bản thuần)
                         var rawText = decodeURIComponent(hash);
