@@ -91,6 +91,7 @@
                     document.getElementById('cTitle').textContent = title || "";
                     
                     // Cắt chữ cái đầu làm Avatar
+                    document.getElementById('avatarText').textContent = "👤"; // Reset avatar mặc định
                     if(fn) {
                         var words = fn.split(' ').filter(Boolean);
                         var initials = "";
@@ -99,7 +100,9 @@
                         } else if (words.length === 1) {
                             initials = words[0].substring(0, 2);
                         }
-                        document.getElementById('avatarText').textContent = initials.toUpperCase();
+                        if(initials) {
+                            document.getElementById('avatarText').textContent = initials.toUpperCase();
+                        }
                     }
                     
                     document.getElementById('infoBox').innerHTML = html;
