@@ -152,8 +152,13 @@
                         vcard += "FN:" + (fn || "Contact") + "\r\n";
                         if(org) vcard += "ORG:" + org + "\r\n";
                         if(title) vcard += "TITLE:" + title + "\r\n";
-                        if(tel) vcard += "TEL;TYPE=CELL:" + tel + "\r\n";
+                        if(compData && compData.mob) vcard += "TEL;TYPE=CELL:" + compData.mob + "\r\n";
+                        if(compData && compData.tel) vcard += "TEL;TYPE=WORK:" + compData.tel + "\r\n";
+                        if(compData && compData.fax) vcard += "TEL;TYPE=FAX:" + compData.fax + "\r\n";
+                        if(!compData && tel) vcard += "TEL;TYPE=CELL:" + tel + "\r\n";
                         if(email) vcard += "EMAIL;TYPE=INTERNET:" + email + "\r\n";
+                        if(compData && compData.adr) vcard += "ADR;TYPE=WORK:;;" + compData.adr + ";;;;\r\n";
+                        if(compData && compData.web) vcard += "URL:" + (compData.web.startsWith('http') ? compData.web : 'https://'+compData.web) + "\r\n";
                         vcard += "END:VCARD";
                         
                         var blob = new Blob([vcard], {type: "text/vcard;charset=utf-8"});
@@ -173,9 +178,6 @@
                 document.getElementById('saveBtn').style.display = 'none';
             }
         }
-        
-        // Chạy lần đầu khi mở trang
-        renderContact();
         
         // Chạy lần đầu khi mở trang
         renderContact();
