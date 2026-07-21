@@ -44,48 +44,62 @@
             var hash = window.location.hash.substring(1);
             if (hash) {
                 try {
-                    var rawText = decodeURIComponent(hash);
-                    var lines = rawText.split('\n');
                     var html = '';
                     var fn = "", title = "", tel = "", email = "", org = "";
                     
-                    lines.forEach(function(l) {
-                        var line = l.trim();
-                        if (!line) return;
-                        var parts = line.split(':');
-                        
-                        if (parts.length > 1) {
-                            var key = parts[0].toLowerCase();
-                            var val = parts.slice(1).join(':').trim();
-                            var icon = "📌";
+                    // Phát hiện định dạng mới nén dữ liệu (chứa dấu =)
+                    var isCompressed = hash.includes('n=') || hash.includes('p=') || hash.includes('t=');
+                    
+                    if (isCompressed) {
+                        var params = hash.split('&');
+                        params.forEach(function(param) {
+                            var kv = param.split('=');
+                            if(kv.length < 2) return;
+                            var key = kv[0];
+                            var val = decodeURIComponent(kv.slice(1).join('='));
                             
-                            if (key.includes('họ') || key.includes('name') || key.includes('tên')) {
-                                fn = val;
+                            if (key === 'n') fn = val;
+                            else if (key === 't') title = val;
+                            else if (key === 'o') { org = val; html += '<div class="info-row"><div class="icon">🏢</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Công ty</strong><br>' + val + '</div></div>'; }
+                            else if (key === 'p') { tel = val; html += '<div class="info-row"><div class="icon">📞</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Điện thoại</strong><br><a href="tel:'+val+'" style="color:inherit;text-decoration:none">' + val + '</a></div></div>'; }
+                            else if (key === 'e') { email = val; html += '<div class="info-row"><div class="icon">✉️</div><div class="text"><strong style="font-size:12px;color:#9ca3af">Email</strong><br>' + val + '</div></div>'; }
+                            else if (key === 'x') {
+                                var parts = val.split(':');
+                                if (parts.length > 1) {
+                                    html += '<div class="info-row"><div class="icon">📌</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + parts.slice(1).join(':').trim() + '</div></div>';
+                                } else {
+                                    html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + val + '</div></div>';
+                                }
                             }
-                            else if (key.includes('chức') || key.includes('title') || key.includes('position')) {
-                                title = val;
-                            }
-                            else if (key.includes('công ty') || key.includes('org') || key.includes('company')) { 
-                                org = val; 
-                                icon = "🏢"; 
-                            }
-                            else if (key.includes('sđt') || key.includes('phone') || key.includes('tel') || key.includes('thoại')) { 
-                                tel = val; 
-                                icon = "📞"; 
-                            }
-                            else if (key.includes('mail')) { 
-                                email = val; 
-                                icon = "✉️"; 
-                            }
+                        });
+                    } else {
+                        // Tương thích ngược: Đọc định dạng mã QR cũ (Văn bản thuần)
+                        var rawText = decodeURIComponent(hash);
+                        var lines = rawText.split('\n');
+                        lines.forEach(function(l) {
+                            var line = l.trim();
+                            if (!line) return;
+                            var parts = line.split(':');
                             
-                            // Hiển thị các trường thông tin (bỏ qua Tên và Chức danh vì đã hiện ở trên cùng)
-                            if (!key.includes('họ') && !key.includes('name') && !key.includes('tên') && !key.includes('chức') && !key.includes('title') && !key.includes('position')) {
-                                html += '<div class="info-row"><div class="icon">' + icon + '</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + val + '</div></div>';
+                            if (parts.length > 1) {
+                                var key = parts[0].toLowerCase();
+                                var val = parts.slice(1).join(':').trim();
+                                var icon = "📌";
+                                
+                                if (key.includes('họ') || key.includes('name') || key.includes('tên')) { fn = val; }
+                                else if (key.includes('chức') || key.includes('title') || key.includes('position')) { title = val; }
+                                else if (key.includes('công ty') || key.includes('org') || key.includes('company')) { org = val; icon = "🏢"; }
+                                else if (key.includes('sđt') || key.includes('phone') || key.includes('tel') || key.includes('thoại')) { tel = val; icon = "📞"; }
+                                else if (key.includes('mail')) { email = val; icon = "✉️"; }
+                                
+                                if (!key.includes('họ') && !key.includes('name') && !key.includes('tên') && !key.includes('chức') && !key.includes('title') && !key.includes('position')) {
+                                    html += '<div class="info-row"><div class="icon">' + icon + '</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + val + '</div></div>';
+                                }
+                            } else {
+                                html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + line + '</div></div>';
                             }
-                        } else {
-                            html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + line + '</div></div>';
-                        }
-                    });
+                        });
+                    }
 
                     document.getElementById('cName').textContent = fn || "Thông tin liên hệ";
                     document.getElementById('cTitle').textContent = title || "";
