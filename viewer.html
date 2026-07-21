@@ -39,98 +39,107 @@
     </div>
 
     <script>
-        // Lấy dữ liệu từ URL hash (Bảo mật 100%, không gửi lên server)
-        var hash = window.location.hash.substring(1);
-        if (hash) {
-            try {
-                var rawText = decodeURIComponent(hash);
-                var lines = rawText.split('\n');
-                var html = '';
-                var fn = "", title = "", tel = "", email = "", org = "";
-                
-                lines.forEach(function(l) {
-                    var line = l.trim();
-                    if (!line) return;
-                    var parts = line.split(':');
+        function renderContact() {
+            // Lấy dữ liệu từ URL hash (Bảo mật 100%, không gửi lên server)
+            var hash = window.location.hash.substring(1);
+            if (hash) {
+                try {
+                    var rawText = decodeURIComponent(hash);
+                    var lines = rawText.split('\n');
+                    var html = '';
+                    var fn = "", title = "", tel = "", email = "", org = "";
                     
-                    if (parts.length > 1) {
-                        var key = parts[0].toLowerCase();
-                        var val = parts.slice(1).join(':').trim();
-                        var icon = "📌";
+                    lines.forEach(function(l) {
+                        var line = l.trim();
+                        if (!line) return;
+                        var parts = line.split(':');
                         
-                        if (key.includes('họ') || key.includes('name') || key.includes('tên')) {
-                            fn = val;
+                        if (parts.length > 1) {
+                            var key = parts[0].toLowerCase();
+                            var val = parts.slice(1).join(':').trim();
+                            var icon = "📌";
+                            
+                            if (key.includes('họ') || key.includes('name') || key.includes('tên')) {
+                                fn = val;
+                            }
+                            else if (key.includes('chức') || key.includes('title') || key.includes('position')) {
+                                title = val;
+                            }
+                            else if (key.includes('công ty') || key.includes('org') || key.includes('company')) { 
+                                org = val; 
+                                icon = "🏢"; 
+                            }
+                            else if (key.includes('sđt') || key.includes('phone') || key.includes('tel') || key.includes('thoại')) { 
+                                tel = val; 
+                                icon = "📞"; 
+                            }
+                            else if (key.includes('mail')) { 
+                                email = val; 
+                                icon = "✉️"; 
+                            }
+                            
+                            // Hiển thị các trường thông tin (bỏ qua Tên và Chức danh vì đã hiện ở trên cùng)
+                            if (!key.includes('họ') && !key.includes('name') && !key.includes('tên') && !key.includes('chức') && !key.includes('title') && !key.includes('position')) {
+                                html += '<div class="info-row"><div class="icon">' + icon + '</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + val + '</div></div>';
+                            }
+                        } else {
+                            html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + line + '</div></div>';
                         }
-                        else if (key.includes('chức') || key.includes('title') || key.includes('position')) {
-                            title = val;
-                        }
-                        else if (key.includes('công ty') || key.includes('org') || key.includes('company')) { 
-                            org = val; 
-                            icon = "🏢"; 
-                        }
-                        else if (key.includes('sđt') || key.includes('phone') || key.includes('tel') || key.includes('thoại')) { 
-                            tel = val; 
-                            icon = "📞"; 
-                        }
-                        else if (key.includes('mail')) { 
-                            email = val; 
-                            icon = "✉️"; 
-                        }
-                        
-                        // Hiển thị các trường thông tin (bỏ qua Tên và Chức danh vì đã hiện ở trên cùng)
-                        if (!key.includes('họ') && !key.includes('name') && !key.includes('tên') && !key.includes('chức') && !key.includes('title') && !key.includes('position')) {
-                            html += '<div class="info-row"><div class="icon">' + icon + '</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + val + '</div></div>';
-                        }
-                    } else {
-                        html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + line + '</div></div>';
-                    }
-                });
+                    });
 
-                document.getElementById('cName').textContent = fn || "Thông tin liên hệ";
-                document.getElementById('cTitle').textContent = title || "";
-                
-                // Cắt chữ cái đầu làm Avatar
-                if(fn) {
-                    var words = fn.split(' ').filter(Boolean);
-                    var initials = "";
-                    if (words.length >= 2) {
-                        initials = words[0][0] + words[words.length-1][0];
-                    } else if (words.length === 1) {
-                        initials = words[0].substring(0, 2);
+                    document.getElementById('cName').textContent = fn || "Thông tin liên hệ";
+                    document.getElementById('cTitle').textContent = title || "";
+                    
+                    // Cắt chữ cái đầu làm Avatar
+                    if(fn) {
+                        var words = fn.split(' ').filter(Boolean);
+                        var initials = "";
+                        if (words.length >= 2) {
+                            initials = words[0][0] + words[words.length-1][0];
+                        } else if (words.length === 1) {
+                            initials = words[0].substring(0, 2);
+                        }
+                        document.getElementById('avatarText').textContent = initials.toUpperCase();
                     }
-                    document.getElementById('avatarText').textContent = initials.toUpperCase();
+                    
+                    document.getElementById('infoBox').innerHTML = html;
+                    document.getElementById('saveBtn').style.display = 'block';
+
+                    // Nút tải vCard về máy (Lưu danh bạ)
+                    document.getElementById('saveBtn').onclick = function(e) {
+                        e.preventDefault();
+                        var vcard = "BEGIN:VCARD\r\nVERSION:3.0\r\n";
+                        vcard += "N:;" + (fn || "Contact") + ";;;\r\n";
+                        vcard += "FN:" + (fn || "Contact") + "\r\n";
+                        if(org) vcard += "ORG:" + org + "\r\n";
+                        if(title) vcard += "TITLE:" + title + "\r\n";
+                        if(tel) vcard += "TEL;TYPE=CELL:" + tel + "\r\n";
+                        if(email) vcard += "EMAIL;TYPE=INTERNET:" + email + "\r\n";
+                        vcard += "END:VCARD";
+                        
+                        var blob = new Blob([vcard], {type: "text/vcard;charset=utf-8"});
+                        var url = URL.createObjectURL(blob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        a.download = (fn ? fn.replace(/\s+/g, '_') : "Contact") + ".vcf";
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    };
+                } catch(e) {
+                    document.getElementById('cName').textContent = "Lỗi hiển thị dữ liệu";
                 }
-                
-                document.getElementById('infoBox').innerHTML = html;
-
-                // Nút tải vCard về máy (Lưu danh bạ)
-                document.getElementById('saveBtn').onclick = function(e) {
-                    e.preventDefault();
-                    var vcard = "BEGIN:VCARD\r\nVERSION:3.0\r\n";
-                    vcard += "N:;" + (fn || "Contact") + ";;;\r\n";
-                    vcard += "FN:" + (fn || "Contact") + "\r\n";
-                    if(org) vcard += "ORG:" + org + "\r\n";
-                    if(title) vcard += "TITLE:" + title + "\r\n";
-                    if(tel) vcard += "TEL;TYPE=CELL:" + tel + "\r\n";
-                    if(email) vcard += "EMAIL;TYPE=INTERNET:" + email + "\r\n";
-                    vcard += "END:VCARD";
-                    
-                    var blob = new Blob([vcard], {type: "text/vcard;charset=utf-8"});
-                    var url = URL.createObjectURL(blob);
-                    var a = document.createElement('a');
-                    a.href = url;
-                    a.download = (fn ? fn.replace(/\s+/g, '_') : "Contact") + ".vcf";
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                };
-            } catch(e) {
-                document.getElementById('cName').textContent = "Lỗi hiển thị dữ liệu";
+            } else {
+                document.getElementById('cName').textContent = "Không tìm thấy dữ liệu trong mã QR";
+                document.getElementById('saveBtn').style.display = 'none';
             }
-        } else {
-            document.getElementById('cName').textContent = "Không tìm thấy dữ liệu trong mã QR";
-            document.getElementById('saveBtn').style.display = 'none';
         }
+        
+        // Chạy lần đầu khi mở trang
+        renderContact();
+        
+        // Tự động cập nhật nếu người dùng quét QR khác mà không đóng trình duyệt
+        window.addEventListener('hashchange', renderContact);
     </script>
 </body>
 </html>
