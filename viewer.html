@@ -141,8 +141,17 @@
         // Chạy lần đầu khi mở trang
         renderContact();
         
-        // Tự động cập nhật nếu người dùng quét QR khác mà không đóng trình duyệt
+        // Chạy lần đầu khi mở trang
+        renderContact();
+        
+        // Bắt mọi sự kiện có thể xảy ra khi Safari/Chrome mở lại tab cũ từ Camera
         window.addEventListener('hashchange', renderContact);
+        window.addEventListener('pageshow', renderContact);
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible') {
+                renderContact();
+            }
+        });
     </script>
 </body>
 </html>
