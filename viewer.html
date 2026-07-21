@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh Thiếp Điện Tử</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .card { background: white; width: 100%; max-width: 400px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); overflow: hidden; padding-bottom: 20px; }
+        .header { background: linear-gradient(135deg, #1e3a8a, #3b82f6); height: 120px; position: relative; }
+        .avatar { width: 90px; height: 90px; border-radius: 50%; background: white; border: 4px solid white; position: absolute; bottom: -45px; left: 50%; transform: translateX(-50%); box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; font-size: 32px; color: #1e3a8a; font-weight: bold; }
+        .content { margin-top: 60px; padding: 0 20px; text-align: center; }
+        .name { font-size: 22px; font-weight: bold; color: #111827; margin: 0 0 5px 0; }
+        .title { font-size: 14px; color: #6b7280; margin: 0 0 15px 0; }
+        .info-box { background: #f9fafb; border-radius: 12px; padding: 15px; text-align: left; margin-bottom: 20px; }
+        .info-row { display: flex; align-items: flex-start; margin-bottom: 12px; }
+        .info-row:last-child { margin-bottom: 0; }
+        .icon { width: 24px; margin-right: 12px; font-size: 18px; text-align: center;}
+        .text { font-size: 14px; color: #374151; word-break: break-word; line-height: 1.4;}
+        .btn { display: block; width: calc(100% - 40px); margin: 0 auto; padding: 12px; background: #2563eb; color: white; text-align: center; text-decoration: none; border-radius: 8px; font-weight: 600; transition: background 0.2s;}
+        .btn:hover { background: #1d4ed8; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <div class="avatar" id="avatarText">👤</div>
+        </div>
+        <div class="content">
+            <h2 class="name" id="cName">Đang tải...</h2>
+            <p class="title" id="cTitle"></p>
+            
+            <div class="info-box" id="infoBox">
+                <!-- Dữ liệu sẽ được tự động đổ vào đây -->
+            </div>
+
+            <a href="#" class="btn" id="saveBtn">Lưu vào danh bạ</a>
+        </div>
+    </div>
+
+    <script>
+        // Lấy dữ liệu từ URL hash (Bảo mật 100%, không gửi lên server)
+        var hash = window.location.hash.substring(1);
+        if (hash) {
+            try {
+                var rawText = decodeURIComponent(hash);
+                var lines = rawText.split('\n');
+                var html = '';
+                var fn = "", title = "", tel = "", email = "", org = "";
+                
+                lines.forEach(function(l) {
+                    var line = l.trim();
+                    if (!line) return;
+                    var parts = line.split(':');
+                    
+                    if (parts.length > 1) {
+                        var key = parts[0].toLowerCase();
+                        var val = parts.slice(1).join(':').trim();
+                        var icon = "📌";
+                        
+                        if (key.includes('họ') || key.includes('name') || key.includes('tên')) {
+                            fn = val;
+                        }
+                        else if (key.includes('chức') || key.includes('title') || key.includes('position')) {
+                            title = val;
+                        }
+                        else if (key.includes('công ty') || key.includes('org') || key.includes('company')) { 
+                            org = val; 
+                            icon = "🏢"; 
+                        }
+                        else if (key.includes('sđt') || key.includes('phone') || key.includes('tel') || key.includes('thoại')) { 
+                            tel = val; 
+                            icon = "📞"; 
+                        }
+                        else if (key.includes('mail')) { 
+                            email = val; 
+                            icon = "✉️"; 
+                        }
+                        
+                        // Hiển thị các trường thông tin (bỏ qua Tên và Chức danh vì đã hiện ở trên cùng)
+                        if (!key.includes('họ') && !key.includes('name') && !key.includes('tên') && !key.includes('chức') && !key.includes('title') && !key.includes('position')) {
+                            html += '<div class="info-row"><div class="icon">' + icon + '</div><div class="text"><strong style="font-size:12px;color:#9ca3af">' + parts[0] + '</strong><br>' + val + '</div></div>';
+                        }
+                    } else {
+                        html += '<div class="info-row"><div class="icon">📝</div><div class="text">' + line + '</div></div>';
+                    }
+                });
+
+                document.getElementById('cName').textContent = fn || "Thông tin liên hệ";
+                document.getElementById('cTitle').textContent = title || "";
+                
+                // Cắt chữ cái đầu làm Avatar
+                if(fn) {
+                    var words = fn.split(' ').filter(Boolean);
+                    var initials = "";
+                    if (words.length >= 2) {
+                        initials = words[0][0] + words[words.length-1][0];
+                    } else if (words.length === 1) {
+                        initials = words[0].substring(0, 2);
+                    }
+                    document.getElementById('avatarText').textContent = initials.toUpperCase();
+                }
+                
+                document.getElementById('infoBox').innerHTML = html;
+
+                // Nút tải vCard về máy (Lưu danh bạ)
+                document.getElementById('saveBtn').onclick = function(e) {
+                    e.preventDefault();
+                    var vcard = "BEGIN:VCARD\r\nVERSION:3.0\r\n";
+                    vcard += "N:;" + (fn || "Contact") + ";;;\r\n";
+                    vcard += "FN:" + (fn || "Contact") + "\r\n";
+                    if(org) vcard += "ORG:" + org + "\r\n";
+                    if(title) vcard += "TITLE:" + title + "\r\n";
+                    if(tel) vcard += "TEL;TYPE=CELL:" + tel + "\r\n";
+                    if(email) vcard += "EMAIL;TYPE=INTERNET:" + email + "\r\n";
+                    vcard += "END:VCARD";
+                    
+                    var blob = new Blob([vcard], {type: "text/vcard;charset=utf-8"});
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = (fn ? fn.replace(/\s+/g, '_') : "Contact") + ".vcf";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                };
+            } catch(e) {
+                document.getElementById('cName').textContent = "Lỗi hiển thị dữ liệu";
+            }
+        } else {
+            document.getElementById('cName').textContent = "Không tìm thấy dữ liệu trong mã QR";
+            document.getElementById('saveBtn').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
